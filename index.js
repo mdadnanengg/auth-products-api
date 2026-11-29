@@ -17,6 +17,11 @@ const mongoDB_URL = process.env.MongoDB_URL || 'mongodb://0.0.0.0:27017/ecommerc
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Express 5 leaves req.body undefined when a request has no body
+app.use((req, res, next) => {
+    req.body = req.body || {};
+    next();
+});
 
 // Routes
 app.use('/api', authRoutes); // Auth routes with JWT
