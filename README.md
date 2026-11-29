@@ -1,527 +1,108 @@
-# E-Commerce API with Authentication
+# login-sign-up-mongoose
 
-A complete e-commerce REST API built with Node.js, Express, MongoDB, JWT authentication, and bcrypt password hashing.
+A REST API with sign-up, login and admin-only product management, built with Express and MongoDB.
 
-## 🚀 Features
+A learning project started in 2023 and refreshed in 2026.
 
-### Authentication & Security
-- ✅ **JWT Authentication** - Secure token-based authentication
-- ✅ **Password Hashing** - Bcrypt for secure password storage
-- ✅ **User Registration & Login** - Complete auth flow
-- ✅ **Role-Based Access** - Admin and user roles
-- ✅ **Protected Routes** - Middleware for route protection
+## Stack
 
-### Product Management
-- ✅ **CRUD Operations** - Create, Read, Update, Delete products
-- ✅ **Pagination** - Efficient product listing
-- ✅ **Search** - Text search across products
-- ✅ **Filters** - Category, price range, stock availability
-- ✅ **Sorting** - Sort by price, date, rating, etc.
+- Node.js and Express 5
+- MongoDB with Mongoose 9
+- JSON Web Tokens (`jsonwebtoken`) for login
+- `bcrypt` for password hashing
 
-## 📦 Installation
+## Run it locally
+
+You need Node.js 20.19 or newer and MongoDB running on your machine. MongoDB Community Server is free. If you use Docker instead, `docker run -d -p 27017:27017 mongo` starts one.
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
-
-# Navigate to project directory
+git clone https://github.com/mdadnanengg/login-sign-up-mongoose.git
 cd login-sign-up-mongoose
-
-# Install dependencies
 npm install
-
-# Create .env file
 cp .env.example .env
-
-# Start the server
 npm run dev
 ```
 
-## 🔧 Environment Variables
+On Windows Command Prompt use `copy .env.example .env`.
 
-Create a `.env` file in the root directory:
+Values in `.env`:
 
-```env
-PORT=8000
-MongoDB_URL=mongodb://0.0.0.0:27017/ecommerceDB
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+| Name | What it is | Example |
+|---|---|---|
+| `PORT` | Port the server listens on | `8000` |
+| `MongoDB_URL` | Address of your MongoDB database | `mongodb://127.0.0.1:27017/ecommerceDB` |
+| `JWT_SECRET` | Any long random text, used to sign login tokens. The server will not start without it. | |
+
+The API is then at `http://localhost:8000/api`. Check it with:
+
+```bash
+curl http://localhost:8000/api/health
 ```
 
-## 📚 API Documentation
+### Try it
 
-### Base URL
-```
-http://localhost:8000/api
-```
+Register a user. The reply contains a `token`.
 
----
-
-## 🔐 Authentication Endpoints
-
-### 1. Register User
-**POST** `/api/auth/register`
-
-**cURL Example:**
 ```bash
 curl -X POST http://localhost:8000/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{
-    "username": "johndoe",
-    "email": "john@example.com",
-    "mobileNumber": "1234567890",
-    "password": "password123",
-    "confirmPassword": "password123"
-  }'
+  -d '{"username":"john","email":"john@example.com","mobileNumber":"9876543210","password":"password123","confirmPassword":"password123"}'
 ```
 
-**Request Body:**
-```json
-{
-  "username": "johndoe",
-  "email": "john@example.com",
-  "mobileNumber": "1234567890",
-  "password": "password123",
-  "confirmPassword": "password123"
-}
-```
+New users get the `user` role. Product changes need an admin, so promote the account:
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Registration successful",
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "username": "johndoe",
-    "email": "john@example.com",
-    "role": "user"
-  }
-}
-```
-
-### 2. Login User
-**POST** `/api/auth/login`
-
-**cURL Example:**
 ```bash
-curl -X POST http://localhost:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "johndoe",
-    "password": "password123"
-  }'
+npm run make-admin -- john@example.com
 ```
 
-**Request Body:**
-```json
-{
-  "username": "johndoe",
-  "password": "password123"
-}
-```
+Create a product with the token:
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Login successful",
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "username": "johndoe",
-    "email": "john@example.com",
-    "role": "user"
-  }
-}
-```
-
-### 3. Get User Profile
-**GET** `/api/auth/profile`
-
-**cURL Example:**
-```bash
-curl http://localhost:8000/api/auth/profile \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
-```
-
-**Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "user": {
-    "id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "username": "johndoe",
-    "email": "john@example.com",
-    "mobileNumber": "1234567890",
-    "role": "user"
-  }
-}
-```
-
----
-
-## 📦 Product Endpoints
-
-### 1. List Products (Public)
-**GET** `/api/products`
-
-**Query Parameters:**
-- `page` (default: 1) - Page number
-- `limit` (default: 10) - Items per page
-- `search` - Search term for name/description/category
-- `category` - Filter by category
-- `minPrice` - Minimum price filter
-- `maxPrice` - Maximum price filter
-- `inStock` - true/false for stock availability
-- `sortBy` - Field to sort by (createdAt, price, name, rating)
-- `sortOrder` - asc/desc
-
-**cURL Examples:**
-```bash
-# Basic list
-curl http://localhost:8000/api/products
-
-# With pagination
-curl http://localhost:8000/api/products?page=1&limit=10
-
-# With search
-curl http://localhost:8000/api/products?search=laptop
-
-# With filters and sorting
-curl "http://localhost:8000/api/products?page=1&limit=10&category=Electronics&minPrice=100&maxPrice=1000&sortBy=price&sortOrder=asc"
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "products": [
-    {
-      "_id": "60f7b3b3b3b3b3b3b3b3b3b3",
-      "name": "Laptop",
-      "description": "High-performance laptop",
-      "price": 999,
-      "category": "Electronics",
-      "brand": "TechBrand",
-      "stock": 50,
-      "rating": 4.5,
-      "numReviews": 120,
-      "images": ["url1", "url2"],
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    }
-  ],
-  "pagination": {
-    "currentPage": 1,
-    "totalPages": 5,
-    "totalProducts": 50,
-    "productsPerPage": 10,
-    "hasNextPage": true,
-    "hasPrevPage": false
-  }
-}
-```
-
-### 2. Get Product Details (Public)
-**GET** `/api/products/:id`
-
-**cURL Example:**
-```bash
-curl http://localhost:8000/api/products/60f7b3b3b3b3b3b3b3b3b3b3
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "product": {
-    "_id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "name": "Laptop",
-    "description": "High-performance laptop",
-    "price": 999,
-    "category": "Electronics",
-    "brand": "TechBrand",
-    "stock": 50,
-    "rating": 4.5,
-    "numReviews": 120,
-    "images": ["url1", "url2"],
-    "createdBy": {
-      "username": "admin",
-      "email": "admin@example.com"
-    },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z"
-  }
-}
-```
-
-### 3. Get All Categories (Public)
-**GET** `/api/products/categories`
-
-**cURL Example:**
-```bash
-curl http://localhost:8000/api/products/categories
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "categories": [
-    "Electronics",
-    "Clothing",
-    "Books",
-    "Home & Garden"
-  ]
-}
-```
-
-### 4. Create Product (Admin Only)
-**POST** `/api/products`
-
-**cURL Example:**
 ```bash
 curl -X POST http://localhost:8000/api/products \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE" \
-  -d '{
-    "name": "Laptop",
-    "description": "High-performance laptop",
-    "price": 999,
-    "category": "Electronics",
-    "brand": "TechBrand",
-    "stock": 50,
-    "images": ["url1", "url2"]
-  }'
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"name":"Laptop","description":"14 inch laptop","price":999,"category":"Electronics","stock":5}'
 ```
 
-**Headers:**
-```
-Authorization: Bearer <admin-jwt-token>
-```
+List products:
 
-**Request Body:**
-```json
-{
-  "name": "Laptop",
-  "description": "High-performance laptop",
-  "price": 999,
-  "category": "Electronics",
-  "brand": "TechBrand",
-  "stock": 50,
-  "images": ["url1", "url2"]
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Product created successfully",
-  "product": {
-    "_id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "name": "Laptop",
-    "description": "High-performance laptop",
-    "price": 999,
-    "category": "Electronics",
-    "brand": "TechBrand",
-    "stock": 50,
-    "images": ["url1", "url2"],
-    "createdBy": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "createdAt": "2024-01-01T00:00:00.000Z"
-  }
-}
-```
-
-### 5. Update Product (Admin Only)
-**PUT** `/api/products/:id`
-
-**cURL Example:**
 ```bash
-curl -X PUT http://localhost:8000/api/products/60f7b3b3b3b3b3b3b3b3b3b3 \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE" \
-  -d '{
-    "price": 899,
-    "stock": 45
-  }'
+curl "http://localhost:8000/api/products?search=laptop&sortBy=price&sortOrder=asc"
 ```
 
-**Headers:**
-```
-Authorization: Bearer <admin-jwt-token>
-```
+## What it does
 
-**Request Body:**
-```json
-{
-  "price": 899,
-  "stock": 45
-}
-```
+All routes start with `/api`.
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Product updated successfully",
-  "product": {
-    "_id": "60f7b3b3b3b3b3b3b3b3b3b3",
-    "name": "Laptop",
-    "price": 899,
-    "stock": 45,
-    "updatedAt": "2024-01-02T00:00:00.000Z"
-  }
-}
-```
+| Method | Route | Who | What it does |
+|---|---|---|---|
+| POST | `/auth/register` | anyone | Creates a user and returns a token. Body: `username`, `email`, `mobileNumber`, `password`, `confirmPassword`. |
+| POST | `/auth/login` | anyone | Returns a token. Body: `username` (or the email) and `password`. |
+| GET | `/auth/profile` | logged in | Returns the current user. |
+| GET | `/products` | anyone | Lists products, 10 per page. |
+| GET | `/products/categories` | anyone | Lists the category names in use. |
+| GET | `/products/:id` | anyone | Returns one product. |
+| POST | `/products` | admin | Creates a product. Body: `name`, `description`, `price`, `category`, and optionally `brand`, `stock`, `images`. |
+| PUT | `/products/:id` | admin | Changes a product. Send only the fields to change. `isActive: false` hides it from the public routes. |
+| DELETE | `/products/:id` | admin | Deletes a product. |
+| GET | `/health` | anyone | Confirms the server is running. |
 
-### 6. Delete Product (Admin Only)
-**DELETE** `/api/products/:id`
+Logged-in routes need the header `Authorization: Bearer <token>`. A token lasts 7 days.
 
-**cURL Example:**
-```bash
-curl -X DELETE http://localhost:8000/api/products/60f7b3b3b3b3b3b3b3b3b3b3 \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE"
-```
+Query options for `GET /products`:
 
-**Headers:**
-```
-Authorization: Bearer <admin-jwt-token>
-```
+| Option | Meaning |
+|---|---|
+| `page`, `limit` | Page number and page size (limit is at most 100) |
+| `search` | Words to look for in the name, description and category |
+| `category` | Exact category name, as returned by `/products/categories` |
+| `minPrice`, `maxPrice` | Price range |
+| `inStock` | `true` or `false` |
+| `sortBy`, `sortOrder` | `createdAt`, `price`, `name` or `rating`, with `asc` or `desc` |
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Product deleted successfully"
-}
-```
+## What I learned
 
----
-
-## 🔒 Authentication Flow
-
-1. **Register** - Create a new user account
-2. **Login** - Get JWT token
-3. **Use Token** - Include token in Authorization header for protected routes
-   ```
-   Authorization: Bearer <your-jwt-token>
-   ```
-4. **Token Expires** - After 7 days, login again to get a new token
-
----
-
-## 🛡️ Security Features
-
-- ✅ Passwords hashed with **bcrypt** (10 salt rounds)
-- ✅ JWT tokens with 7-day expiration
-- ✅ Protected routes with authentication middleware
-- ✅ Role-based access control (admin/user)
-- ✅ Input validation on all endpoints
-
----
-
-## 📝 Models
-
-### User Model
-```javascript
-{
-  username: String (unique, required),
-  email: String (unique, required),
-  mobileNumber: String (required),
-  password: String (hashed, required),
-  role: String (enum: ['user', 'admin'], default: 'user'),
-  timestamps: true
-}
-```
-
-### Product Model
-```javascript
-{
-  name: String (required),
-  description: String (required),
-  price: Number (required, min: 0),
-  category: String (required),
-  brand: String,
-  stock: Number (default: 0),
-  images: [String],
-  rating: Number (0-5),
-  numReviews: Number,
-  isActive: Boolean (default: true),
-  createdBy: ObjectId (ref: User),
-  timestamps: true
-}
-```
-
----
-
-## 🧪 Testing with Postman/Thunder Client
-
-### Create Admin User (Manual - One Time Setup)
-Since the first user needs to be an admin, you can either:
-
-1. Register a user normally, then update their role in MongoDB:
-```javascript
-db.users.updateOne(
-  { email: "admin@example.com" },
-  { $set: { role: "admin" } }
-)
-```
-
-2. Or modify the User model temporarily to set default role as 'admin'
-
----
-
-## 📁 Project Structure
-
-```
-login-sign-up-mongoose/
-├── controllers/
-│   ├── authController.js        # Auth logic (signup, login, profile)
-│   ├── productController.js     # Product CRUD operations
-│   └── loginController.js       # Old controller (backward compatibility)
-├── middleware/
-│   └── auth.js                  # JWT verification & admin check
-├── models/
-│   ├── User.js                  # User model with bcrypt
-│   └── Product.js               # Product model
-├── routes/
-│   ├── authRoutes.js            # Auth endpoints
-│   ├── productRoutes.js         # Product endpoints
-│   └── loginRoutes.js           # Old routes (backward compatibility)
-├── views/                       # HTML files (old implementation)
-├── index.js                     # Main server file
-├── package.json
-└── .env
-```
-
----
-
-## 🚀 Next Steps / Future Enhancements
-
-- [ ] Add order management
-- [ ] Implement shopping cart
-- [ ] Add payment integration
-- [ ] Product reviews and ratings
-- [ ] Image upload functionality
-- [ ] Email verification
-- [ ] Password reset
-- [ ] Wishlist functionality
-- [ ] Admin dashboard
-
----
-
-## 📞 Support
-
-For issues or questions, please create an issue in the repository.
-
----
-
-## 📄 License
-
-MIT License
+- Hashing the password in a Mongoose `pre('save')` hook, so the plain password is never stored.
+- Protecting routes with two small middleware functions: one checks the token, the next checks the role.
+- Environment variables must be loaded before any file reads them. With ES modules, imports run first, so `dotenv` has to be the first import.
+- Checking the type of request values, not only that they are present, because JSON can carry objects where text is expected.
