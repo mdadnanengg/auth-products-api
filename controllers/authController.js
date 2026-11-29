@@ -14,29 +14,25 @@ export const register = async (req, res) => {
             });
         }
 
+        // JSON can also carry objects and numbers; only text is accepted here
+        if ([username, email, mobileNumber, password].some((value) => typeof value !== 'string')) {
+            return res.status(400).json({
+                success: false,
+                message: 'All fields must be text'
+            });
+        }
+
         if (password !== confirmPassword) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Passwords do not match' 
+            return res.status(400).json({
+                success: false,
+                message: 'Passwords do not match'
             });
         }
 
         if (password.length < 6) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Password must be at least 6 characters long' 
-            });
-        }
-
-        // Check if user already exists
-        const existingUser = await User.findOne({ 
-            $or: [{ email }, { username }] 
-        });
-
-        if (existingUser) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'User with this email or username already exists' 
+            return res.status(400).json({
+                success: false,
+                message: 'Password must be at least 6 characters long'
             });
         }
 
@@ -65,6 +61,22 @@ export const register = async (req, res) => {
             }
         });
     } catch (error) {
+        // 11000 is MongoDB's duplicate key error, raised by the unique indexes on email and username
+        if (error.code === 11000) {
+            return res.status(400).json({
+                success: false,
+                message: 'User with this email or username already exists'
+            });
+        }
+
+        // The schema rejected a value, for example an email with no @
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error('Registration error:', error);
         res.status(500).json({ 
             success: false, 
@@ -86,9 +98,17 @@ export const login = async (req, res) => {
             });
         }
 
-        // Find user by username or email
-        const user = await User.findOne({ 
-            $or: [{ username }, { email: username }] 
+        // Without this check a JSON object such as {"$ne": null} would be used as a query condition
+        if (typeof username !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({
+                success: false,
+                message: 'Username and password must be text'
+            });
+        }
+
+        // Find user by username or email (emails are stored in lowercase)
+        const user = await User.findOne({
+            $or: [{ username }, { email: username.toLowerCase() }]
         });
 
         if (!user) {

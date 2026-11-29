@@ -13,12 +13,14 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true,
         lowercase: true,
-        trim: true
+        trim: true,
+        match: [/^\S+@\S+\.\S+$/, 'Email is not valid']
     },
     mobileNumber: {
         type: String,
         required: true,
-        trim: true
+        trim: true,
+        match: [/^\+?\d{7,15}$/, 'Mobile number must be 7 to 15 digits']
     },
     password: {
         type: String,

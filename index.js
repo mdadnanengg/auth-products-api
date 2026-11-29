@@ -48,6 +48,18 @@ app.use((req, res) => {
     });
 });
 
+// Errors raised before a route runs, such as a body that is not valid JSON
+app.use((err, req, res, next) => {
+    const status = err.status || 500;
+    if (status === 500) {
+        console.error(err);
+    }
+    res.status(status).json({
+        success: false,
+        message: status === 500 ? 'Server error' : err.message
+    });
+});
+
 // Connect to MongoDB
 mongoose.connect(mongoDB_URL)
     .then(() => {
