@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "make-admin": "node makeAdmin.js"
   },
   "author": "",
   "license": "ISC",
