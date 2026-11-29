@@ -1,12 +1,15 @@
 import Product from '../models/Product.js';
 
+// The only fields an admin can change with PUT /products/:id
+const editableFields = ['name', 'description', 'price', 'category', 'brand', 'stock', 'images', 'isActive'];
+
 // Create a new product (Admin only)
 export const createProduct = async (req, res) => {
     try {
         const { name, description, price, category, brand, stock, images } = req.body;
 
-        // Validation
-        if (!name || !description || !price || !category) {
+        // Validation (a price of 0 is allowed, so price is checked for "missing", not "falsy")
+        if (!name || !description || price === undefined || !category) {
             return res.status(400).json({
                 success: false,
                 message: 'Name, description, price, and category are required'
@@ -32,6 +35,14 @@ export const createProduct = async (req, res) => {
             product
         });
     } catch (error) {
+        // The schema rejected a value, for example a negative price
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error('Create product error:', error);
         res.status(500).json({
             success: false,
@@ -44,13 +55,8 @@ export const createProduct = async (req, res) => {
 export const updateProduct = async (req, res) => {
     try {
         const { id } = req.params;
-        const updates = req.body;
 
-        const product = await Product.findByIdAndUpdate(
-            id,
-            { ...updates },
-            { new: true, runValidators: true }
-        );
+        const product = await Product.findById(id);
 
         if (!product) {
             return res.status(404).json({
@@ -59,12 +65,28 @@ export const updateProduct = async (req, res) => {
             });
         }
 
+        // Copy only the allowed fields, so rating, numReviews and createdBy cannot be overwritten
+        for (const field of editableFields) {
+            if (req.body[field] !== undefined) {
+                product[field] = req.body[field];
+            }
+        }
+
+        await product.save();
+
         res.status(200).json({
             success: true,
             message: 'Product updated successfully',
             product
         });
     } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         console.error('Update product error:', error);
         res.status(500).json({
             success: false,
@@ -105,7 +127,7 @@ export const getProductDetails = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const product = await Product.findById(id)
+        const product = await Product.findOne({ _id: id, isActive: true })
             .populate('createdBy', 'username email');
 
         if (!product) {
@@ -132,8 +154,6 @@ export const getProductDetails = async (req, res) => {
 export const listProducts = async (req, res) => {
     try {
         const {
-            page = 1,
-            limit = 10,
             search = '',
             category = '',
             minPrice = 0,
@@ -143,17 +163,28 @@ export const listProducts = async (req, res) => {
             inStock = ''
         } = req.query;
 
+        // Keep page and limit inside safe bounds, whatever the client sends
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
+
+        if (Number.isNaN(Number(minPrice)) || Number.isNaN(Number(maxPrice))) {
+            return res.status(400).json({
+                success: false,
+                message: 'minPrice and maxPrice must be numbers'
+            });
+        }
+
         // Build query
         const query = { isActive: true };
 
         // Search by name, description, or category
         if (search) {
-            query.$text = { $search: search };
+            query.$text = { $search: String(search) };
         }
 
-        // Filter by category
+        // Filter by category (the exact name, as returned by /products/categories)
         if (category) {
-            query.category = { $regex: category, $options: 'i' };
+            query.category = String(category);
         }
 
         // Filter by price range
@@ -167,17 +198,18 @@ export const listProducts = async (req, res) => {
         }
 
         // Calculate pagination
-        const skip = (Number(page) - 1) * Number(limit);
+        const skip = (page - 1) * limit;
 
-        // Sort options
+        // Sort only by known fields
+        const sortField = ['createdAt', 'price', 'name', 'rating'].includes(sortBy) ? sortBy : 'createdAt';
         const sortOptions = {};
-        sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+        sortOptions[sortField] = sortOrder === 'asc' ? 1 : -1;
 
         // Execute query
         const products = await Product.find(query)
             .sort(sortOptions)
             .skip(skip)
-            .limit(Number(limit))
+            .limit(limit)
             .populate('createdBy', 'username');
 
         // Get total count
@@ -187,12 +219,12 @@ export const listProducts = async (req, res) => {
             success: true,
             products,
             pagination: {
-                currentPage: Number(page),
-                totalPages: Math.ceil(total / Number(limit)),
+                currentPage: page,
+                totalPages: Math.ceil(total / limit),
                 totalProducts: total,
-                productsPerPage: Number(limit),
+                productsPerPage: limit,
                 hasNextPage: skip + products.length < total,
-                hasPrevPage: Number(page) > 1
+                hasPrevPage: page > 1
             }
         });
     } catch (error) {
@@ -207,8 +239,8 @@ export const listProducts = async (req, res) => {
 // Get all unique categories
 export const getCategories = async (req, res) => {
     try {
-        const categories = await Product.distinct('category');
-        
+        const categories = await Product.distinct('category', { isActive: true });
+
         res.status(200).json({
             success: true,
             categories
