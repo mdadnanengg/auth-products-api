@@ -1,17 +1,21 @@
+// Must stay the first import: it loads .env before the files below read process.env
+import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
-import dotenv from 'dotenv';
 
 // Import routes
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 
-dotenv.config();
+if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET is not set. Copy .env.example to .env and set it.');
+    process.exit(1);
+}
 
 const app = express();
 const port = process.env.PORT || 8000;
-const mongoDB_URL = process.env.MongoDB_URL || 'mongodb://0.0.0.0:27017/ecommerceDB';
+const mongoDB_URL = process.env.MongoDB_URL || 'mongodb://127.0.0.1:27017/ecommerceDB';
 
 // Middleware
 app.use(cors());
@@ -50,8 +54,7 @@ mongoose.connect(mongoDB_URL)
         console.log('MongoDB Connected Successfully!');
         // Start server after DB connection
         app.listen(port, () => {
-            console.log(`🚀 E-commerce Server listening at http://localhost:${port}`);
-            console.log(`📦 Database: ${mongoDB_URL}`);
+            console.log(`E-commerce Server listening at http://localhost:${port}`);
         });
     })
     .catch((error) => {
