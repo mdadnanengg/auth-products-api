@@ -1,4 +1,4 @@
-# login-sign-up-mongoose
+# auth-products-api
 
 A REST API with sign-up, login and admin-only product management, built with Express and MongoDB.
 
@@ -16,8 +16,8 @@ A learning project started in 2023 and refreshed in 2026.
 You need Node.js 20.19 or newer and MongoDB running on your machine. MongoDB Community Server is free. If you use Docker instead, `docker run -d -p 27017:27017 mongo` starts one.
 
 ```bash
-git clone https://github.com/mdadnanengg/login-sign-up-mongoose.git
-cd login-sign-up-mongoose
+git clone https://github.com/mdadnanengg/auth-products-api.git
+cd auth-products-api
 npm install
 cp .env.example .env
 npm run dev

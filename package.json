@@ -1,5 +1,5 @@
 {
-  "name": "login-sign-up-mongoose",
+  "name": "auth-products-api",
   "version": "1.0.0",
   "description": "REST API with JWT login, user roles and product management, built with Express and MongoDB (Mongoose).",
   "main": "index.js",
