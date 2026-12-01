@@ -23,10 +23,15 @@ router.param('id', (req, res, next, id) => {
     next();
 });
 
+// ?includeHidden=true needs an admin token; without it the request stays public
+const adminForHidden = [verifyToken, verifyAdmin].map((check) => (req, res, next) =>
+    req.query.includeHidden === 'true' ? check(req, res, next) : next()
+);
+
 // Public routes
-router.get('/products', listProducts);
+router.get('/products', adminForHidden, listProducts);
 router.get('/products/categories', getCategories);
-router.get('/products/:id', getProductDetails);
+router.get('/products/:id', adminForHidden, getProductDetails);
 
 // Protected routes (Admin only)
 router.post('/products', verifyToken, verifyAdmin, createProduct);
