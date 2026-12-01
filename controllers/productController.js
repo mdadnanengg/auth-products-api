@@ -127,7 +127,10 @@ export const getProductDetails = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const product = await Product.findOne({ _id: id, isActive: true })
+        // The route lets includeHidden=true through only for admins
+        const filter = req.query.includeHidden === 'true' ? { _id: id } : { _id: id, isActive: true };
+
+        const product = await Product.findOne(filter)
             .populate('createdBy', 'username email');
 
         if (!product) {
@@ -174,8 +177,8 @@ export const listProducts = async (req, res) => {
             });
         }
 
-        // Build query
-        const query = { isActive: true };
+        // Build query (the route lets includeHidden=true through only for admins)
+        const query = req.query.includeHidden === 'true' ? {} : { isActive: true };
 
         // Search by name, description, or category
         if (search) {

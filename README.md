@@ -99,6 +99,9 @@ Query options for `GET /products`:
 | `minPrice`, `maxPrice` | Price range |
 | `inStock` | `true` or `false` |
 | `sortBy`, `sortOrder` | `createdAt`, `price`, `name` or `rating`, with `asc` or `desc` |
+| `includeHidden` | `true` also returns hidden products. Needs an admin token. |
+
+`includeHidden=true` works the same way on `GET /products/:id`, so an admin can open a hidden product.
 
 ## What I learned
 
